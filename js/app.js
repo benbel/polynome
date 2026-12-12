@@ -30,6 +30,7 @@ const s = {
   steps: [],
   ink: '',
   font: '',
+  light: '',
   labels: [],
   };
 
@@ -343,9 +344,11 @@ function paintPlot() {
   });
 
   if (s.playing) {
+    g.fillStyle = s.light;
     g.fillRect(where * dx, 0, 1, base);
   }
 
+  g.fillStyle = s.ink;
   g.font = '13px ' + s.font;
   const label = n <= span ? `Repeats every ${n} steps` : `Repeats every ${n} steps, showing ${first} to ${first + span}`;
   g.fillText(label, 0, base + 18);
@@ -362,7 +365,8 @@ function paintControls() {
   }
   const p = pattern(s.focus);
   const hits = p.filter(v => v > 0).length;
-  el('focus').textContent = `Pattern ${s.focus + 1}, ${hits} ${hits === 1 ? 'hit' : 'hits'}`;
+  el('focus').textContent = `Pattern ${s.focus + 1}`;
+  el('hits').textContent = `${hits} ${hits === 1 ? 'hit' : 'hits'}`;
   el('length').textContent = `${p.length} ${p.length === 1 ? 'step' : 'steps'}`;
   const notes = s.manifest.scales.find(x => x.name === s.scale).notes;
   s.labels.forEach((node, row) => {
@@ -467,6 +471,28 @@ function setLength(n) {
   changed();
 }
 
+function setHits(k) {
+  const p = pattern(s.focus);
+  if (k < 0 || k > p.length) {
+    return;
+  }
+  s.banks[s.bank][s.focus] = copy(s.manifest.euclid[p.length][k]);
+  s.edited[s.bank] = true;
+  changed();
+}
+
+function rotate(by) {
+  const p = pattern(s.focus);
+  const n = p.length;
+  s.banks[s.bank][s.focus] = p.map((v, i) => p[(((i - by) % n) + n) % n]);
+  s.edited[s.bank] = true;
+  changed();
+}
+
+function hitCount() {
+  return pattern(s.focus).filter(v => v > 0).length;
+}
+
 function randomize() {
   const cols = s.manifest.columns;
   s.rows = s.rows.map(() => (Math.random() < 0.5 ? Math.floor(Math.random() * cols) : -1));
@@ -536,6 +562,10 @@ function buildUI() {
   el('faster').addEventListener('click', () => setTempo(s.bpm + s.settings.tempoStep));
   el('shorter').addEventListener('click', () => setLength(pattern(s.focus).length - 1));
   el('longer').addEventListener('click', () => setLength(pattern(s.focus).length + 1));
+  el('fewer').addEventListener('click', () => setHits(hitCount() - 1));
+  el('more').addEventListener('click', () => setHits(hitCount() + 1));
+  el('left').addEventListener('click', () => rotate(-1));
+  el('right').addEventListener('click', () => rotate(1));
   el('play').addEventListener('click', () => (s.playing ? stop() : start()));
   el('restart').addEventListener('click', () => {
     stop();
@@ -558,6 +588,7 @@ function buildUI() {
   const css = getComputedStyle(document.documentElement);
   s.ink = css.getPropertyValue('--ink').trim();
   s.font = css.getPropertyValue('--font').trim();
+  s.light = css.getPropertyValue('--light').trim();
 }
 
 async function init() {

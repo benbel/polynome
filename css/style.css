@@ -2,7 +2,9 @@
   --paper: #fcfcfb;
   --ink: #000000;
   --off: #ebebea;
-  --lit: #b9b9b7;
+  --light: #ffbd6e;
+  --light-low: rgba(255, 189, 110, 0.38);
+  --light-mid: rgba(255, 189, 110, 0.62);
   --font: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --label: 30px;
   --cell: min(28px, calc((100vw - 80px - var(--label)) / 16 - 4px));
@@ -125,12 +127,16 @@ button:focus-visible {
 }
 
 .cell.lit {
-  background: var(--lit);
+  background: var(--light-low);
 }
 
-.cell.on,
+.cell.on {
+  background: var(--light);
+}
+
 .cell.trig {
-  background: var(--ink);
+  background: var(--light);
+  box-shadow: 0 0 9px 2px var(--light-mid);
 }
 
 .cell.out {

@@ -56,6 +56,7 @@ def main():
             for name, bank in patterns.BANKS.items()
             ],
         'scales': [scale_entry(name) for name in music.SCALES],
+        'euclid': patterns.EUCLID_TABLE,
         'reverb': 'reverb.mp3',
         'defaults': DEFAULTS,
         'settings': SETTINGS,

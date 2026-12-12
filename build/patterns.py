@@ -53,6 +53,11 @@ def meter(length):
     return [level(i) if i == 0 else 0 for i in range(length)]
 
 
+EUCLID_TABLE = [
+    [euclid(hits, length) for hits in range(length + 1)] if length > 0 else []
+    for length in range(COLUMNS + 1)
+    ]
+
 BANKS = {
     'cafe': [cafe(text) for text in CAFE],
     'euclid': [euclid(hits, length) for hits, length in EUCLID],
