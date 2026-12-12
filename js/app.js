@@ -12,9 +12,7 @@ const s = {
   scale: '',
   bpm: 0,
   rows: [],
-  phases: [],
   focus: 0,
-  focusRow: 0,
   rotations: {},
   banks: {},
   edited: {},
@@ -60,7 +58,7 @@ function level(p, step) {
 }
 
 function rowLevel(row, step) {
-  return level(pattern(s.rows[row]), step - s.phases[row]);
+  return level(pattern(s.rows[row]), step);
 }
 
 function rotated(p, by) {
@@ -291,7 +289,7 @@ function stepClass(i) {
     return 'cell out';
   }
   const row = s.rows.indexOf(s.focus);
-  const here = s.playing && row >= 0 && wrap(s.shown - s.phases[row], p.length) === i;
+  const here = s.playing && row >= 0 && wrap(s.shown, p.length) === i;
   if (here) {
     return p[i] > 0 ? 'cell trig' : 'cell lit';
   }
@@ -372,11 +370,10 @@ function paintControls() {
   const hits = p.filter(v => v > 0).length;
   el('hits').textContent = `${hits} ${hits === 1 ? 'hit' : 'hits'}`;
   el('length').textContent = `${p.length} ${p.length === 1 ? 'step' : 'steps'}`;
-  el('offset').textContent = `Offset ${s.phases[s.focusRow]}`;
 }
 
 function save() {
-  const state = { b: s.bank, s: s.scale, t: s.bpm, r: s.rows, h: s.phases, f: s.focus, p: {}, o: {} };
+  const state = { b: s.bank, s: s.scale, t: s.bpm, r: s.rows, f: s.focus, p: {}, o: {} };
   for (const name of Object.keys(s.edited)) {
     state.p[name] = s.banks[name];
     state.o[name] = s.rotations[name];
@@ -439,8 +436,6 @@ function restore() {
   s.scale = scales.includes(state.s) ? state.s : d.scale;
   s.bpm = Math.min(s.settings.tempo[1], Math.max(s.settings.tempo[0], Number(state.t) || d.bpm));
   s.rows = validRows(state.r) ? state.r : copy(d.rows);
-  s.phases = counts(state.h, m.rows) ? state.h : new Array(m.rows).fill(0);
-  s.focusRow = Math.max(0, s.rows.findIndex(c => c >= 0));
   s.focus = Number.isInteger(state.f) && state.f >= 0 && state.f < s.manifest.columns ? state.f : 0;
 }
 
@@ -452,23 +447,10 @@ function changed() {
 
 function press(row, col) {
   s.rows[row] = s.rows[row] === col ? -1 : col;
-  if (s.rows[row] < 0) {
-    s.phases[row] = 0;
-  }
   s.focus = col;
-  s.focusRow = row;
   if (!s.playing) {
     start();
   }
-  changed();
-}
-
-function shift(by) {
-  const row = s.focusRow;
-  if (s.rows[row] < 0) {
-    return;
-  }
-  s.phases[row] = wrap(s.phases[row] + by, pattern(s.rows[row]).length);
   changed();
 }
 
@@ -593,13 +575,10 @@ function buildUI() {
   el('more').addEventListener('click', () => setHits(hitCount() + 1));
   el('left').addEventListener('click', () => rotate(-1));
   el('right').addEventListener('click', () => rotate(1));
-  el('earlier').addEventListener('click', () => shift(-1));
-  el('later').addEventListener('click', () => shift(1));
   el('play').addEventListener('click', () => (s.playing ? stop() : start()));
   el('random').addEventListener('click', randomize);
   el('clear').addEventListener('click', () => {
     s.rows = s.rows.map(() => -1);
-    s.phases = s.phases.map(() => 0);
     changed();
   });
   el('revert').addEventListener('click', revert);
