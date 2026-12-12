@@ -118,7 +118,6 @@ button:focus-visible {
   background: var(--off);
   cursor: pointer;
   touch-action: manipulation;
-  -webkit-touch-callout: none;
 }
 
 .cell.lit {

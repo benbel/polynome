@@ -14,6 +14,7 @@ const s = {
   rows: [],
   phases: [],
   focus: 0,
+  focusRow: 0,
   rotations: {},
   banks: {},
   edited: {},
@@ -30,7 +31,6 @@ const s = {
   timer: null,
   cells: [],
   steps: [],
-  hold: null,
   ink: '',
   light: '',
   };
@@ -372,6 +372,7 @@ function paintControls() {
   const hits = p.filter(v => v > 0).length;
   el('hits').textContent = `${hits} ${hits === 1 ? 'hit' : 'hits'}`;
   el('length').textContent = `${p.length} ${p.length === 1 ? 'step' : 'steps'}`;
+  el('offset').textContent = `Offset ${s.phases[s.focusRow]}`;
 }
 
 function save() {
@@ -439,6 +440,7 @@ function restore() {
   s.bpm = Math.min(s.settings.tempo[1], Math.max(s.settings.tempo[0], Number(state.t) || d.bpm));
   s.rows = validRows(state.r) ? state.r : copy(d.rows);
   s.phases = counts(state.h, m.rows) ? state.h : new Array(m.rows).fill(0);
+  s.focusRow = Math.max(0, s.rows.findIndex(c => c >= 0));
   s.focus = Number.isInteger(state.f) && state.f >= 0 && state.f < s.manifest.columns ? state.f : 0;
 }
 
@@ -454,49 +456,20 @@ function press(row, col) {
     s.phases[row] = 0;
   }
   s.focus = col;
+  s.focusRow = row;
   if (!s.playing) {
     start();
   }
   changed();
 }
 
-function nudge(row) {
+function shift(by) {
+  const row = s.focusRow;
   if (s.rows[row] < 0) {
     return;
   }
-  s.phases[row] = wrap(s.phases[row] + 1, pattern(s.rows[row]).length);
+  s.phases[row] = wrap(s.phases[row] + by, pattern(s.rows[row]).length);
   changed();
-}
-
-function holdStart(e, row, col) {
-  if (e.shiftKey) {
-    nudge(row);
-    return;
-  }
-  s.hold = {
-    row,
-    col,
-    timer: setTimeout(() => {
-      nudge(row);
-      s.hold = null;
-    }, 450),
-    };
-}
-
-function holdEnd() {
-  if (!s.hold) {
-    return;
-  }
-  clearTimeout(s.hold.timer);
-  press(s.hold.row, s.hold.col);
-  s.hold = null;
-}
-
-function holdCancel() {
-  if (s.hold) {
-    clearTimeout(s.hold.timer);
-    s.hold = null;
-  }
 }
 
 function toggleStep(i) {
@@ -601,9 +574,7 @@ function buildUI() {
     for (let c = 0; c < m.columns; c++) {
       const node = document.createElement('div');
       node.className = 'cell';
-      node.addEventListener('pointerdown', e => holdStart(e, r, c));
-      node.addEventListener('pointerup', holdEnd);
-      node.addEventListener('pointerleave', holdCancel);
+      node.addEventListener('pointerdown', () => press(r, c));
       grid.append(node);
       s.cells[r].push(node);
     }
@@ -622,9 +593,10 @@ function buildUI() {
   el('more').addEventListener('click', () => setHits(hitCount() + 1));
   el('left').addEventListener('click', () => rotate(-1));
   el('right').addEventListener('click', () => rotate(1));
+  el('earlier').addEventListener('click', () => shift(-1));
+  el('later').addEventListener('click', () => shift(1));
   el('play').addEventListener('click', () => (s.playing ? stop() : start()));
   el('random').addEventListener('click', randomize);
-  grid.addEventListener('contextmenu', e => e.preventDefault());
   el('clear').addEventListener('click', () => {
     s.rows = s.rows.map(() => -1);
     s.phases = s.phases.map(() => 0);
