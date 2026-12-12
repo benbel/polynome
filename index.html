@@ -3,47 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>polynome</title>
+<title>Polynome</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="loading">loading</div>
-<div id="progress-bar"><div id="progress-fill"></div></div>
 <p id="status"></p>
-<div id="main">
-  <div id="sidebar">
-    <nav id="mode-col"></nav>
-    <div id="ctrl-col">
-      <button id="ctl">play</button>
-      <button id="gridToggle">simple</button>
-      <button id="btn-reset">reset</button>
-      <button id="btn-random">random</button>
-      <button id="btn-save">save</button>
-      <button id="btn-load">load</button>
-      <label class="ctl"><input type="range" id="speed" min="50" max="500" value="200"><span id="bpm"></span></label>
-      <button id="cycleToggle">cycle off</button>
-      <label class="ctl" id="cycleLenWrap"><input type="range" id="cycleLen" min="16" max="256" value="64" step="8"><span id="cycleDisp"></span></label>
-      <label class="ctl" id="melNWrap"><input type="range" id="melN" min="1" max="8" value="2"><span id="melNDisp"></span></label>
-      <label class="ctl" id="balanceWrap"><input type="range" id="balance" min="0" max="100" value="50"><span id="balDisp"></span></label>
-      <button id="canonToggle">canon off</button>
+<div id="main" hidden>
+  <aside id="side">
+    <div class="group">
+      <button id="play">Play</button>
+      <div class="stepper"><button id="slower">−</button><span id="bpm"></span><button id="faster">+</button></div>
     </div>
-    <div id="pat-col"></div>
-  </div>
+    <div class="group" id="banks"></div>
+    <div class="group" id="scales"></div>
+    <div class="group">
+      <button id="random">Random</button>
+      <button id="clear">Clear</button>
+    </div>
+  </aside>
   <main id="content">
-    <div id="stage"></div>
-    <div id="mel-wrap">
-      <div class="inst" id="mel-inst-bar"></div>
-      <div id="mel-grids"></div>
-    </div>
-    <div id="canon-wrap">
-      <div class="inst" id="canon-mode-bar"></div>
-      <div id="canon-grids"></div>
-    </div>
+    <div id="grid" class="grid"></div>
+    <section id="editor">
+      <div class="row">
+        <div class="stepper"><button id="fewer">−</button><span id="hits"></span><button id="more">+</button></div>
+        <div class="stepper"><button id="shorter">−</button><span id="length"></span><button id="longer">+</button></div>
+        <div class="stepper"><button id="left">←</button><button id="right">→</button></div>
+        <button id="revert">Reset</button>
+      </div>
+      <div id="steps" class="grid"></div>
+    </section>
+    <canvas id="plot"></canvas>
   </main>
 </div>
-<script type="module">
-import { initApp } from './js/ui.js';
-initApp();
-</script>
+<script src="js/app.js"></script>
 </body>
 </html>
