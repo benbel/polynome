@@ -12,7 +12,9 @@ const s = {
   scale: '',
   bpm: 0,
   rows: [],
+  phases: [],
   focus: 0,
+  rotations: {},
   banks: {},
   edited: {},
   ctx: null,
@@ -28,6 +30,7 @@ const s = {
   timer: null,
   cells: [],
   steps: [],
+  hold: null,
   ink: '',
   light: '',
   };
@@ -48,8 +51,20 @@ function pattern(column) {
   return s.banks[s.bank][column];
 }
 
+function wrap(i, n) {
+  return ((i % n) + n) % n;
+}
+
 function level(p, step) {
-  return p[step % p.length];
+  return p[wrap(step, p.length)];
+}
+
+function rowLevel(row, step) {
+  return level(pattern(s.rows[row]), step - s.phases[row]);
+}
+
+function rotated(p, by) {
+  return p.map((v, i) => p[wrap(i - by, p.length)]);
 }
 
 function activeRows() {
@@ -183,7 +198,7 @@ function play(row, gain, time) {
 
 function scheduleStep(step, time) {
   for (const entry of activeRows()) {
-    const gain = level(pattern(entry.column), step);
+    const gain = rowLevel(entry.row, step);
     if (gain > 0) {
       play(entry.row, gain, time);
     }
@@ -260,7 +275,7 @@ function cellClass(row, col) {
     return 'cell';
   }
   const last = s.manifest.columns - 1;
-  const lit = level(pattern(column), s.shown + last - col) > 0;
+  const lit = rowLevel(row, s.shown + last - col) > 0;
   if (s.playing && lit && col === last) {
     return 'cell trig';
   }
@@ -275,8 +290,8 @@ function stepClass(i) {
   if (i >= p.length) {
     return 'cell out';
   }
-  const used = s.rows.includes(s.focus);
-  const here = s.playing && used && s.shown % p.length === i;
+  const row = s.rows.indexOf(s.focus);
+  const here = s.playing && row >= 0 && wrap(s.shown - s.phases[row], p.length) === i;
   if (here) {
     return p[i] > 0 ? 'cell trig' : 'cell lit';
   }
@@ -300,7 +315,7 @@ function paintPlot() {
   const active = activeRows();
   const n = cycle();
   const span = Math.min(n, s.settings.plotSpan);
-  const first = n <= span ? 0 : Math.floor(s.shown / span) * span;
+  const first = n <= span ? 0 : s.shown - Math.floor(span / 2);
   const where = n <= span ? s.shown % n : s.shown - first;
   const lane = 12;
   const width = el('grid').offsetWidth;
@@ -320,9 +335,8 @@ function paintPlot() {
   const counts = new Array(span).fill(0);
   g.fillStyle = s.ink;
   active.forEach((entry, k) => {
-    const p = pattern(entry.column);
     for (let i = 0; i < span; i++) {
-      const v = level(p, first + i);
+      const v = rowLevel(entry.row, first + i);
       if (v > 0) {
         counts[i] += 1;
         g.fillRect(i * dx, (k + 1) * lane - v * (lane - 3), bar, v * (lane - 3));
@@ -361,9 +375,10 @@ function paintControls() {
 }
 
 function save() {
-  const state = { b: s.bank, s: s.scale, t: s.bpm, r: s.rows, f: s.focus, p: {} };
+  const state = { b: s.bank, s: s.scale, t: s.bpm, r: s.rows, h: s.phases, f: s.focus, p: {}, o: {} };
   for (const name of Object.keys(s.edited)) {
     state.p[name] = s.banks[name];
+    state.o[name] = s.rotations[name];
   }
   history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(state)));
 }
@@ -374,6 +389,14 @@ function validRows(rows) {
     Array.isArray(rows)
     && rows.length === m.rows
     && rows.every(c => Number.isInteger(c) && c >= -1 && c < m.columns)
+    );
+}
+
+function counts(list, length) {
+  return (
+    Array.isArray(list)
+    && list.length === length
+    && list.every(v => Number.isInteger(v) && v >= 0)
     );
 }
 
@@ -397,19 +420,25 @@ function restore() {
   }
   const names = s.manifest.banks.map(b => b.name);
   const scales = s.manifest.scales.map(x => x.name);
-  for (const bank of s.manifest.banks) {
+  const m = s.manifest;
+  for (const bank of m.banks) {
     s.banks[bank.name] = copy(bank.patterns);
+    s.rotations[bank.name] = new Array(m.columns).fill(0);
   }
   for (const name of Object.keys(state.p || {})) {
     if (names.includes(name) && validBank(state.p[name])) {
       s.banks[name] = state.p[name];
       s.edited[name] = true;
     }
+    if (names.includes(name) && counts((state.o || {})[name], m.columns)) {
+      s.rotations[name] = state.o[name];
+    }
   }
   s.bank = names.includes(state.b) ? state.b : d.bank;
   s.scale = scales.includes(state.s) ? state.s : d.scale;
   s.bpm = Math.min(s.settings.tempo[1], Math.max(s.settings.tempo[0], Number(state.t) || d.bpm));
   s.rows = validRows(state.r) ? state.r : copy(d.rows);
+  s.phases = counts(state.h, m.rows) ? state.h : new Array(m.rows).fill(0);
   s.focus = Number.isInteger(state.f) && state.f >= 0 && state.f < s.manifest.columns ? state.f : 0;
 }
 
@@ -421,11 +450,53 @@ function changed() {
 
 function press(row, col) {
   s.rows[row] = s.rows[row] === col ? -1 : col;
+  if (s.rows[row] < 0) {
+    s.phases[row] = 0;
+  }
   s.focus = col;
   if (!s.playing) {
     start();
   }
   changed();
+}
+
+function nudge(row) {
+  if (s.rows[row] < 0) {
+    return;
+  }
+  s.phases[row] = wrap(s.phases[row] + 1, pattern(s.rows[row]).length);
+  changed();
+}
+
+function holdStart(e, row, col) {
+  if (e.shiftKey) {
+    nudge(row);
+    return;
+  }
+  s.hold = {
+    row,
+    col,
+    timer: setTimeout(() => {
+      nudge(row);
+      s.hold = null;
+    }, 450),
+    };
+}
+
+function holdEnd() {
+  if (!s.hold) {
+    return;
+  }
+  clearTimeout(s.hold.timer);
+  press(s.hold.row, s.hold.col);
+  s.hold = null;
+}
+
+function holdCancel() {
+  if (s.hold) {
+    clearTimeout(s.hold.timer);
+    s.hold = null;
+  }
 }
 
 function toggleStep(i) {
@@ -462,15 +533,16 @@ function setHits(k) {
   if (k < 0 || k > p.length) {
     return;
   }
-  s.banks[s.bank][s.focus] = copy(s.manifest.euclid[p.length][k]);
+  const turn = s.rotations[s.bank][s.focus];
+  s.banks[s.bank][s.focus] = rotated(s.manifest.euclid[p.length][k], turn);
   s.edited[s.bank] = true;
   changed();
 }
 
 function rotate(by) {
   const p = pattern(s.focus);
-  const n = p.length;
-  s.banks[s.bank][s.focus] = p.map((v, i) => p[(((i - by) % n) + n) % n]);
+  s.banks[s.bank][s.focus] = rotated(p, by);
+  s.rotations[s.bank][s.focus] = wrap(s.rotations[s.bank][s.focus] + by, p.length);
   s.edited[s.bank] = true;
   changed();
 }
@@ -487,6 +559,7 @@ function randomize() {
 
 function revert() {
   s.banks[s.bank] = copy(s.manifest.banks.find(b => b.name === s.bank).patterns);
+  s.rotations[s.bank] = new Array(s.manifest.columns).fill(0);
   delete s.edited[s.bank];
   changed();
 }
@@ -526,7 +599,11 @@ function buildUI() {
   for (let r = 0; r < m.rows; r++) {
     s.cells.push([]);
     for (let c = 0; c < m.columns; c++) {
-      const node = cellNode(() => press(r, c));
+      const node = document.createElement('div');
+      node.className = 'cell';
+      node.addEventListener('pointerdown', e => holdStart(e, r, c));
+      node.addEventListener('pointerup', holdEnd);
+      node.addEventListener('pointerleave', holdCancel);
       grid.append(node);
       s.cells[r].push(node);
     }
@@ -547,8 +624,10 @@ function buildUI() {
   el('right').addEventListener('click', () => rotate(1));
   el('play').addEventListener('click', () => (s.playing ? stop() : start()));
   el('random').addEventListener('click', randomize);
+  grid.addEventListener('contextmenu', e => e.preventDefault());
   el('clear').addEventListener('click', () => {
     s.rows = s.rows.map(() => -1);
+    s.phases = s.phases.map(() => 0);
     changed();
   });
   el('revert').addEventListener('click', revert);

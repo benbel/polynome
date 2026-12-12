@@ -2,8 +2,6 @@ SCALES = {
     'minor pentatonic': (0, 3, 5, 7, 10),
     'major pentatonic': (0, 2, 4, 7, 9),
     'dorian': (0, 2, 3, 5, 7, 9, 10),
-    'hirajoshi': (0, 2, 3, 7, 8),
-    'whole tone': (0, 2, 4, 6, 8, 10),
     }
 
 ROOT = 9
