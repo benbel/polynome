@@ -7,43 +7,30 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="loading">loading</div>
-<div id="progress-bar"><div id="progress-fill"></div></div>
 <p id="status"></p>
-<div id="main">
-  <div id="sidebar">
-    <nav id="mode-col"></nav>
-    <div id="ctrl-col">
-      <button id="ctl">play</button>
-      <button id="gridToggle">simple</button>
-      <button id="btn-reset">reset</button>
-      <button id="btn-random">random</button>
-      <button id="btn-save">save</button>
-      <button id="btn-load">load</button>
-      <label class="ctl"><input type="range" id="speed" min="50" max="500" value="200"><span id="bpm"></span></label>
-      <button id="cycleToggle">cycle off</button>
-      <label class="ctl" id="cycleLenWrap"><input type="range" id="cycleLen" min="16" max="256" value="64" step="8"><span id="cycleDisp"></span></label>
-      <label class="ctl" id="melNWrap"><input type="range" id="melN" min="1" max="8" value="2"><span id="melNDisp"></span></label>
-      <label class="ctl" id="balanceWrap"><input type="range" id="balance" min="0" max="100" value="50"><span id="balDisp"></span></label>
-      <button id="canonToggle">canon off</button>
-    </div>
-    <div id="pat-col"></div>
-  </div>
+<div id="main" hidden>
+  <aside id="side">
+    <button id="play">play</button>
+    <label class="ctl"><input type="range" id="tempo"><span id="bpm"></span></label>
+    <nav id="banks"></nav>
+    <nav id="scales"></nav>
+    <nav>
+      <button id="restart">restart</button>
+      <button id="random">random</button>
+      <button id="clear">clear</button>
+    </nav>
+  </aside>
   <main id="content">
-    <div id="stage"></div>
-    <div id="mel-wrap">
-      <div class="inst" id="mel-inst-bar"></div>
-      <div id="mel-grids"></div>
-    </div>
-    <div id="canon-wrap">
-      <div class="inst" id="canon-mode-bar"></div>
-      <div id="canon-grids"></div>
-    </div>
+    <div id="grid" class="grid"></div>
+    <section id="editor">
+      <div class="caption"><span id="focus"></span><button id="revert">revert bank</button></div>
+      <div id="steps" class="grid"></div>
+      <input type="range" id="length" min="1">
+    </section>
+    <canvas id="plot"></canvas>
+    <p id="notes" class="caption"></p>
   </main>
 </div>
-<script type="module">
-import { initApp } from './js/ui.js';
-initApp();
-</script>
+<script src="js/app.js"></script>
 </body>
 </html>

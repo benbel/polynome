@@ -1,56 +1,65 @@
-#!/usr/bin/env python3
-import argparse, importlib, json, os, sys
+import json
+import os
+import music
+import patterns
+import sprite
+import tone
 
-MODES = ['original', 'ensemble']
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = os.path.join(ROOT, 'assets')
+
+DEFAULTS = {
+    'bank': 'euclid',
+    'scale': 'minor pentatonic',
+    'bpm': 160,
+    'rows': [-1, 7, -1, 3, -1, 2, -1, 0],
+    }
+
+SETTINGS = {
+    'stepsPerBeat': 4,
+    'tempo': [60, 240],
+    'plotSpan': 192,
+    'accent': patterns.ACCENT,
+    'offbeat': patterns.OFFBEAT,
+    'gain': 0.42,
+    'reverbSend': 0.1,
+    'delaySend': 0.12,
+    'delayTimes': [0.33, 0.22],
+    'delayFeedback': 0.25,
+    'delayTone': 3000,
+    }
+
+
+def scale_entry(name):
+    notes = music.scale_midi(name, patterns.ROWS)
+    segments = [
+        tone.render(music.hz(midi), pan)
+        for midi, pan in zip(notes, tone.pans(len(notes)))
+        ]
+    entry = sprite.write(segments, os.path.join(ASSETS, f'scale-{music.slug(name)}.mp3'))
+    entry['name'] = name
+    entry['notes'] = [music.spell(midi) for midi in notes]
+    print(f'{name}: ' + ' '.join(entry['notes']))
+    return entry
 
 
 def main():
-    parser = argparse.ArgumentParser(description='generate audio assets for polynome modes')
-    parser.add_argument('modes', nargs='*', metavar='mode',
-                        help=f'modes to build, any of: {", ".join(MODES)} (default: all)')
-    parser.add_argument('--format', default='mp3', choices=['mp3', 'wav'],
-                        help='audio file format (default: mp3). ogg is not offered: '
-                             'Safari and iOS cannot decode it, so an ogg build is '
-                             'silent on every iPhone')
-    args = parser.parse_args()
-
-    unknown = [m for m in args.modes if m not in MODES]
-    if unknown:
-        parser.error(f'unknown mode(s): {", ".join(unknown)}')
-
-    modes = args.modes or MODES
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    assets = os.path.join(root, 'assets')
-    os.makedirs(assets, exist_ok=True)
-
-    built = []
-    for mode in modes:
-        out_dir = os.path.join(assets, mode)
-        os.makedirs(out_dir, exist_ok=True)
-
-        try:
-            gen_module = importlib.import_module(f'gen_{mode}')
-        except ModuleNotFoundError:
-            print(f'[skip] gen_{mode}.py not found')
-            continue
-
-        print(f'[build] {mode} -> {out_dir} ({args.format})')
-        gen_module.generate(out_dir, fmt=args.format)
-        built.append(mode)
-        print(f'[done] {mode}')
-
-    index = [m for m in MODES
-             if m in built or os.path.exists(os.path.join(assets, m, 'manifest.json'))]
-    with open(os.path.join(assets, 'modes.json'), 'w') as f:
-        json.dump(index, f)
-
-    stale = sorted(d for d in os.listdir(assets)
-                   if d not in MODES and os.path.isdir(os.path.join(assets, d)))
-    for d in stale:
-        print(f'[stale] assets/{d} is no longer a mode -- safe to delete')
-
-    if not built:
-        sys.exit('nothing built')
+    os.makedirs(ASSETS, exist_ok=True)
+    sprite.export(tone.reverb(1.2), os.path.join(ASSETS, 'reverb.mp3'))
+    manifest = {
+        'rows': patterns.ROWS,
+        'columns': patterns.COLUMNS,
+        'banks': [
+            {'name': name, 'patterns': bank}
+            for name, bank in patterns.BANKS.items()
+            ],
+        'scales': [scale_entry(name) for name in music.SCALES],
+        'reverb': 'reverb.mp3',
+        'defaults': DEFAULTS,
+        'settings': SETTINGS,
+        }
+    with open(os.path.join(ASSETS, 'manifest.json'), 'w') as f:
+        json.dump(manifest, f)
 
 
 if __name__ == '__main__':
