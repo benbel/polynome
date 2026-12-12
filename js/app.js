@@ -29,9 +29,7 @@ const s = {
   cells: [],
   steps: [],
   ink: '',
-  font: '',
   light: '',
-  labels: [],
   };
 
 function el(id) {
@@ -305,13 +303,10 @@ function paintPlot() {
   const first = n <= span ? 0 : Math.floor(s.shown / span) * span;
   const where = n <= span ? s.shown % n : s.shown - first;
   const lane = 12;
-  const box = el('grid').getBoundingClientRect();
-  const inset = s.cells[0][0].getBoundingClientRect().left - box.left;
-  const width = box.width - inset;
-  const height = (active.length + 2) * lane + 26;
+  const width = el('grid').offsetWidth;
+  const height = (active.length + 2) * lane + 2;
   const ratio = window.devicePixelRatio || 1;
 
-  canvas.style.marginLeft = inset + 'px';
   canvas.style.width = width + 'px';
   canvas.style.height = height + 'px';
   canvas.width = Math.round(width * ratio);
@@ -348,10 +343,6 @@ function paintPlot() {
     g.fillRect(where * dx, 0, 1, base);
   }
 
-  g.fillStyle = s.ink;
-  g.font = '13px ' + s.font;
-  const label = n <= span ? `Repeats every ${n} steps` : `Repeats every ${n} steps, showing ${first} to ${first + span}`;
-  g.fillText(label, 0, base + 18);
 }
 
 function paintControls() {
@@ -365,13 +356,8 @@ function paintControls() {
   }
   const p = pattern(s.focus);
   const hits = p.filter(v => v > 0).length;
-  el('focus').textContent = `Pattern ${s.focus + 1}`;
   el('hits').textContent = `${hits} ${hits === 1 ? 'hit' : 'hits'}`;
   el('length').textContent = `${p.length} ${p.length === 1 ? 'step' : 'steps'}`;
-  const notes = s.manifest.scales.find(x => x.name === s.scale).notes;
-  s.labels.forEach((node, row) => {
-    node.textContent = notes[row].toUpperCase();
-  });
 }
 
 function save() {
@@ -538,10 +524,6 @@ function buildUI() {
 
   const grid = el('grid');
   for (let r = 0; r < m.rows; r++) {
-    const label = document.createElement('span');
-    label.className = 'label';
-    grid.append(label);
-    s.labels.push(label);
     s.cells.push([]);
     for (let c = 0; c < m.columns; c++) {
       const node = cellNode(() => press(r, c));
@@ -549,9 +531,6 @@ function buildUI() {
       s.cells[r].push(node);
     }
   }
-  const spacer = document.createElement('span');
-  spacer.className = 'label';
-  el('steps').append(spacer);
   for (let i = 0; i < m.columns; i++) {
     const node = cellNode(() => toggleStep(i));
     el('steps').append(node);
@@ -567,10 +546,6 @@ function buildUI() {
   el('left').addEventListener('click', () => rotate(-1));
   el('right').addEventListener('click', () => rotate(1));
   el('play').addEventListener('click', () => (s.playing ? stop() : start()));
-  el('restart').addEventListener('click', () => {
-    stop();
-    start();
-  });
   el('random').addEventListener('click', randomize);
   el('clear').addEventListener('click', () => {
     s.rows = s.rows.map(() => -1);
@@ -587,7 +562,6 @@ function buildUI() {
 
   const css = getComputedStyle(document.documentElement);
   s.ink = css.getPropertyValue('--ink').trim();
-  s.font = css.getPropertyValue('--font').trim();
   s.light = css.getPropertyValue('--light').trim();
 }
 

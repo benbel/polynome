@@ -40,8 +40,7 @@ def scale_entry(name):
     entry = sprite.write(segments, os.path.join(ASSETS, f'scale-{music.slug(name)}.mp3'))
     entry['name'] = name
     entry['label'] = name.capitalize()
-    entry['notes'] = [music.spell(midi) for midi in notes]
-    print(f'{name}: ' + ' '.join(entry['notes']))
+    print(f'{name}: ' + ' '.join(music.spell(midi) for midi in notes))
     return entry
 
 

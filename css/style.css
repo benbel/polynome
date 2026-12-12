@@ -6,8 +6,7 @@
   --light-low: rgba(255, 189, 110, 0.38);
   --light-mid: rgba(255, 189, 110, 0.62);
   --font: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --label: 30px;
-  --cell: min(28px, calc((100vw - 80px - var(--label)) / 16 - 4px));
+  --cell: min(28px, calc((100vw - 48px) / 16 - 4px));
 }
 
 * {
@@ -92,14 +91,10 @@ button:focus-visible {
 
 .grid {
   display: grid;
-  grid-template-columns: var(--label) repeat(16, var(--cell));
+  grid-template-columns: repeat(16, var(--cell));
   gap: 4px;
   width: max-content;
   align-items: center;
-}
-
-.label {
-  font-size: 11px;
 }
 
 .row {
@@ -107,8 +102,7 @@ button:focus-visible {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px 24px;
-  margin: 0 0 10px var(--label);
-  padding-left: 4px;
+  margin-bottom: 10px;
 }
 
 #status {
