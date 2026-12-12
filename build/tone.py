@@ -1,10 +1,10 @@
 import numpy as np
 
 SR = 44100
-SECONDS = 0.7
-DECAY = 0.3
-DAMPING = 0.42
 PAN_SPREAD = 0.3
+
+LOW = {'level': 0.75, 'seconds': 1.6, 'decay': 0.8, 'damping': 0.8, 'tilt': -7.0, 'click': 0.02}
+HIGH = {'level': 1.0, 'seconds': 0.6, 'decay': 0.22, 'damping': 0.4, 'tilt': -1.0, 'click': 0.07}
 
 PARTIALS = [
     (1, 0.0, 0, 0.00),
@@ -22,20 +22,28 @@ PARTIALS = [
 rng = np.random.default_rng(7)
 
 
-def partial(freq, t, ratio, db, cents, phase):
+def voice(register):
+    return {
+        key: LOW[key] + (HIGH[key] - LOW[key]) * register
+        for key in LOW
+        }
+
+
+def partial(freq, t, v, ratio, db, cents, phase):
     f = freq * ratio * 2 ** (cents / 1200)
     if f >= min(SR / 2, 16000):
         return np.zeros_like(t)
-    decay = DECAY * ratio ** -DAMPING
-    return 10 ** (db / 20) * np.sin(2 * np.pi * f * t + phase) * np.exp(-t / decay)
+    gain = db + v['tilt'] * np.log2(ratio)
+    decay = v['decay'] * ratio ** -v['damping']
+    return 10 ** (gain / 20) * np.sin(2 * np.pi * f * t + phase) * np.exp(-t / decay)
 
 
-def click(n):
+def click(n, amount):
     t = np.arange(int(SR * 0.007)) / SR
     burst = rng.uniform(-1, 1, len(t)) * np.exp(-t / 0.0025)
     out = np.zeros(n)
     out[:len(burst)] = burst
-    return 0.06 * out
+    return amount * out
 
 
 def envelope(n):
@@ -50,17 +58,18 @@ def pan_stereo(mono, pan):
     return np.column_stack([mono * np.cos(angle), mono * np.sin(angle)]) * np.sqrt(2)
 
 
-def render(freq, pan):
-    n = int(SR * SECONDS)
+def render(freq, pan, register):
+    v = voice(register)
+    n = int(SR * v['seconds'])
     t = np.arange(n) / SR
     mono = (
         sum(
-            partial(freq, t, ratio, db, cents, phase)
+            partial(freq, t, v, ratio, db, cents, phase)
             for ratio, db, cents, phase in PARTIALS
             )
-        + click(n)
+        + click(n, v['click'])
         )
-    mono = 0.8 * mono / np.max(np.abs(mono)) * envelope(n)
+    mono = 0.8 * v['level'] * mono / np.max(np.abs(mono)) * envelope(n)
     return pan_stereo(mono, pan)
 
 

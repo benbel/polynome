@@ -4,7 +4,7 @@ import numpy as np
 import soundfile as sf
 from tone import SR
 
-SLOT = 1.0
+SLOT = 2.0
 
 
 def export(audio, path):

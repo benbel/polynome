@@ -5,7 +5,8 @@ SCALES = {
     }
 
 ROOT = 9
-TOP = 72
+TOP = 79
+BOTTOM = 49
 
 NAMES = ['c', 'c#', 'd', 'eb', 'e', 'f', 'f#', 'g', 'ab', 'a', 'bb', 'b']
 
@@ -14,14 +15,28 @@ def hz(midi):
     return 440.0 * 2 ** ((midi - 69) / 12)
 
 
-def scale_midi(name, count):
-    degrees = SCALES[name]
-    notes = []
-    n = TOP
-    while len(notes) < count:
-        if (n - ROOT) % 12 in degrees:
-            notes.append(n)
+def in_scale(name, midi):
+    return (midi - ROOT) % 12 in SCALES[name]
+
+
+def snap_down(name, midi):
+    n = midi
+    while not in_scale(name, n):
         n -= 1
+    return n
+
+
+def scale_midi(name, count):
+    targets = [
+        TOP - (TOP - BOTTOM) * i / (count - 1)
+        for i in range(count)
+        ]
+    notes = []
+    for target in targets:
+        n = snap_down(name, round(target))
+        if notes and n >= notes[-1]:
+            n = snap_down(name, notes[-1] - 1)
+        notes.append(n)
     return notes
 
 

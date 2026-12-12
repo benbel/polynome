@@ -31,10 +31,14 @@ SETTINGS = {
     }
 
 
+def register(midi):
+    return min(1, max(0, (midi - music.BOTTOM) / (music.TOP - music.BOTTOM)))
+
+
 def scale_entry(name):
     notes = music.scale_midi(name, patterns.ROWS)
     segments = [
-        tone.render(music.hz(midi), pan)
+        tone.render(music.hz(midi), pan, register(midi))
         for midi, pan in zip(notes, tone.pans(len(notes)))
         ]
     entry = sprite.write(segments, os.path.join(ASSETS, f'scale-{music.slug(name)}.mp3'))
