@@ -18,6 +18,7 @@ DEFAULTS = {
 SETTINGS = {
     'stepsPerBeat': 4,
     'tempo': [60, 240],
+    'tempoStep': 4,
     'plotSpan': 192,
     'accent': patterns.ACCENT,
     'offbeat': patterns.OFFBEAT,
@@ -38,6 +39,7 @@ def scale_entry(name):
         ]
     entry = sprite.write(segments, os.path.join(ASSETS, f'scale-{music.slug(name)}.mp3'))
     entry['name'] = name
+    entry['label'] = name.capitalize()
     entry['notes'] = [music.spell(midi) for midi in notes]
     print(f'{name}: ' + ' '.join(entry['notes']))
     return entry
@@ -50,7 +52,7 @@ def main():
         'rows': patterns.ROWS,
         'columns': patterns.COLUMNS,
         'banks': [
-            {'name': name, 'patterns': bank}
+            {'name': name, 'label': name.capitalize(), 'patterns': bank}
             for name, bank in patterns.BANKS.items()
             ],
         'scales': [scale_entry(name) for name in music.SCALES],

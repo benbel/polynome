@@ -28,7 +28,9 @@ const s = {
   timer: null,
   cells: [],
   steps: [],
-  ink: {},
+  ink: '',
+  font: '',
+  labels: [],
   };
 
 function el(id) {
@@ -302,10 +304,13 @@ function paintPlot() {
   const first = n <= span ? 0 : Math.floor(s.shown / span) * span;
   const where = n <= span ? s.shown % n : s.shown - first;
   const lane = 12;
-  const width = el('grid').offsetWidth;
-  const height = (active.length + 1) * lane + 22;
+  const box = el('grid').getBoundingClientRect();
+  const inset = s.cells[0][0].getBoundingClientRect().left - box.left;
+  const width = box.width - inset;
+  const height = (active.length + 2) * lane + 26;
   const ratio = window.devicePixelRatio || 1;
 
+  canvas.style.marginLeft = inset + 'px';
   canvas.style.width = width + 'px';
   canvas.style.height = height + 'px';
   canvas.width = Math.round(width * ratio);
@@ -317,7 +322,7 @@ function paintPlot() {
   const dx = width / span;
   const bar = Math.max(1, Math.min(2, dx - 1));
   const counts = new Array(span).fill(0);
-  g.fillStyle = s.ink.quiet;
+  g.fillStyle = s.ink;
   active.forEach((entry, k) => {
     const p = pattern(entry.column);
     for (let i = 0; i < span; i++) {
@@ -329,8 +334,7 @@ function paintPlot() {
     }
   });
 
-  const base = (active.length + 1) * lane + 4;
-  g.fillStyle = s.ink.ink;
+  const base = (active.length + 2) * lane;
   counts.forEach((count, i) => {
     if (count > 1) {
       const h = (count / active.length) * (lane - 2);
@@ -339,20 +343,17 @@ function paintPlot() {
   });
 
   if (s.playing) {
-    g.fillStyle = s.ink.light;
     g.fillRect(where * dx, 0, 1, base);
   }
 
-  g.fillStyle = s.ink.quiet;
-  g.font = 'italic 12px Palatino, Georgia, serif';
-  g.textAlign = 'right';
-  const label = n <= span ? `cycle ${n}` : `cycle ${n} · ${first}–${first + span}`;
-  g.fillText(label, width, base + 14);
+  g.font = '13px ' + s.font;
+  const label = n <= span ? `Repeats every ${n} steps` : `Repeats every ${n} steps, showing ${first} to ${first + span}`;
+  g.fillText(label, 0, base + 18);
 }
 
 function paintControls() {
-  el('play').textContent = s.playing ? 'stop' : 'play';
-  el('bpm').textContent = s.bpm + ' bpm';
+  el('play').textContent = s.playing ? 'Stop' : 'Play';
+  el('bpm').textContent = s.bpm + ' BPM';
   for (const node of document.querySelectorAll('[data-bank]')) {
     node.classList.toggle('sel', node.dataset.bank === s.bank);
   }
@@ -361,10 +362,12 @@ function paintControls() {
   }
   const p = pattern(s.focus);
   const hits = p.filter(v => v > 0).length;
-  el('focus').textContent = `pattern ${s.focus + 1} · ${hits} in ${p.length}`;
-  el('length').value = p.length;
+  el('focus').textContent = `Pattern ${s.focus + 1}, ${hits} ${hits === 1 ? 'hit' : 'hits'}`;
+  el('length').textContent = `${p.length} ${p.length === 1 ? 'step' : 'steps'}`;
   const notes = s.manifest.scales.find(x => x.name === s.scale).notes;
-  el('notes').textContent = notes.join(' ');
+  s.labels.forEach((node, row) => {
+    node.textContent = notes[row].toUpperCase();
+  });
 }
 
 function save() {
@@ -400,7 +403,7 @@ function restore() {
   try {
     state = JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}');
   } catch (e) {
-    status('could not read the link, starting fresh');
+    status('Could not read the link, starting fresh.');
   }
   const names = s.manifest.banks.map(b => b.name);
   const scales = s.manifest.scales.map(x => x.name);
@@ -445,7 +448,15 @@ function toggleStep(i) {
   changed();
 }
 
+function setTempo(bpm) {
+  s.bpm = Math.min(s.settings.tempo[1], Math.max(s.settings.tempo[0], bpm));
+  changed();
+}
+
 function setLength(n) {
+  if (n < 1 || n > s.manifest.columns) {
+    return;
+  }
   const p = pattern(s.focus);
   const next = [];
   for (let i = 0; i < n; i++) {
@@ -486,13 +497,13 @@ function cellNode(onClick) {
 function buildUI() {
   const m = s.manifest;
   for (const bank of m.banks) {
-    el('banks').append(button(bank.name, () => {
+    el('banks').append(button(bank.label, () => {
       s.bank = bank.name;
       changed();
     }, { bank: bank.name }));
   }
   for (const scale of m.scales) {
-    el('scales').append(button(scale.name, async () => {
+    el('scales').append(button(scale.label, async () => {
       await loadScale(scale.name);
       s.scale = scale.name;
       changed();
@@ -501,6 +512,10 @@ function buildUI() {
 
   const grid = el('grid');
   for (let r = 0; r < m.rows; r++) {
+    const label = document.createElement('span');
+    label.className = 'label';
+    grid.append(label);
+    s.labels.push(label);
     s.cells.push([]);
     for (let c = 0; c < m.columns; c++) {
       const node = cellNode(() => press(r, c));
@@ -508,22 +523,19 @@ function buildUI() {
       s.cells[r].push(node);
     }
   }
+  const spacer = document.createElement('span');
+  spacer.className = 'label';
+  el('steps').append(spacer);
   for (let i = 0; i < m.columns; i++) {
     const node = cellNode(() => toggleStep(i));
     el('steps').append(node);
     s.steps.push(node);
   }
 
-  const tempo = el('tempo');
-  tempo.min = s.settings.tempo[0];
-  tempo.max = s.settings.tempo[1];
-  tempo.value = s.bpm;
-  tempo.addEventListener('input', () => {
-    s.bpm = Number(tempo.value);
-    changed();
-  });
-  el('length').max = m.columns;
-  el('length').addEventListener('input', () => setLength(Number(el('length').value)));
+  el('slower').addEventListener('click', () => setTempo(s.bpm - s.settings.tempoStep));
+  el('faster').addEventListener('click', () => setTempo(s.bpm + s.settings.tempoStep));
+  el('shorter').addEventListener('click', () => setLength(pattern(s.focus).length - 1));
+  el('longer').addEventListener('click', () => setLength(pattern(s.focus).length + 1));
   el('play').addEventListener('click', () => (s.playing ? stop() : start()));
   el('restart').addEventListener('click', () => {
     stop();
@@ -544,18 +556,15 @@ function buildUI() {
   window.addEventListener('resize', paint);
 
   const css = getComputedStyle(document.documentElement);
-  s.ink = {
-    ink: css.getPropertyValue('--ink').trim(),
-    quiet: css.getPropertyValue('--ink-quiet').trim(),
-    light: css.getPropertyValue('--light').trim(),
-    };
+  s.ink = css.getPropertyValue('--ink').trim();
+  s.font = css.getPropertyValue('--font').trim();
 }
 
 async function init() {
   try {
     const response = await fetch('assets/manifest.json');
     if (!response.ok) {
-      throw new Error('no assets — run python build/build.py');
+      throw new Error('Assets missing. Run python build/build.py first.');
     }
     s.manifest = await response.json();
     s.settings = s.manifest.settings;

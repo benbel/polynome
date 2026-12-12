@@ -3,32 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>polynome</title>
+<title>Polynome</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <p id="status"></p>
 <div id="main" hidden>
   <aside id="side">
-    <button id="play">play</button>
-    <label class="ctl"><input type="range" id="tempo"><span id="bpm"></span></label>
-    <nav id="banks"></nav>
-    <nav id="scales"></nav>
-    <nav>
-      <button id="restart">restart</button>
-      <button id="random">random</button>
-      <button id="clear">clear</button>
-    </nav>
+    <div class="group">
+      <button id="play">Play</button>
+      <div class="stepper"><button id="slower">−</button><span id="bpm"></span><button id="faster">+</button></div>
+    </div>
+    <div class="group" id="banks"></div>
+    <div class="group" id="scales"></div>
+    <div class="group">
+      <button id="restart">Restart</button>
+      <button id="random">Random</button>
+      <button id="clear">Clear</button>
+    </div>
   </aside>
   <main id="content">
     <div id="grid" class="grid"></div>
     <section id="editor">
-      <div class="caption"><span id="focus"></span><button id="revert">revert bank</button></div>
+      <div class="row">
+        <span id="focus"></span>
+        <div class="stepper"><button id="shorter">−</button><span id="length"></span><button id="longer">+</button></div>
+        <button id="revert">Reset patterns</button>
+      </div>
       <div id="steps" class="grid"></div>
-      <input type="range" id="length" min="1">
     </section>
     <canvas id="plot"></canvas>
-    <p id="notes" class="caption"></p>
   </main>
 </div>
 <script src="js/app.js"></script>

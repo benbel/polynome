@@ -1,11 +1,11 @@
 :root {
-  --paper: #fffff8;
-  --ink: #111111;
-  --ink-line: rgba(17, 17, 17, 0.13);
-  --ink-quiet: rgba(17, 17, 17, 0.45);
-  --light: #e8772e;
-  --light-low: rgba(232, 119, 46, 0.32);
-  --cell: min(26px, calc((100vw - 64px) / 16 - 3px));
+  --paper: #fcfcfb;
+  --ink: #000000;
+  --off: #ebebea;
+  --lit: #b9b9b7;
+  --font: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --label: 30px;
+  --cell: min(28px, calc((100vw - 80px - var(--label)) / 16 - 4px));
 }
 
 * {
@@ -22,8 +22,9 @@ body {
   min-height: 100vh;
   background: var(--paper);
   color: var(--ink);
-  font-family: et-book, Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
-  font-size: 14px;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.4;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -32,86 +33,80 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 48px;
-  padding: 56px 24px;
+  gap: 56px;
+  padding: 64px 24px;
 }
 
 #side {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  width: 128px;
+  gap: 24px;
+  width: 140px;
 }
 
-#side nav {
+.group {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 3px;
 }
 
 button {
   font: inherit;
+  color: inherit;
   background: none;
   border: 0;
   padding: 0;
-  color: var(--ink-quiet);
   cursor: pointer;
   text-align: left;
 }
 
-button:hover,
 button.sel {
-  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-button.sel {
-  font-style: italic;
+button:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 1px solid var(--ink-quiet);
-  outline-offset: 3px;
-}
-
-#play {
-  color: var(--ink);
-  font-size: 16px;
-}
-
-.ctl {
+.stepper {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--ink-quiet);
+  align-items: baseline;
+  gap: 10px;
+}
+
+.stepper button {
+  width: 14px;
+  text-align: center;
 }
 
 #content {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 32px;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(16, var(--cell));
-  gap: 3px;
+  grid-template-columns: var(--label) repeat(16, var(--cell));
+  gap: 4px;
   width: max-content;
+  align-items: center;
 }
 
-.caption {
+.label {
+  font-size: 11px;
+}
+
+.row {
   display: flex;
-  justify-content: space-between;
-  color: var(--ink-quiet);
-  font-size: 12px;
-  font-style: italic;
-  margin-bottom: 6px;
-}
-
-#editor input {
-  margin-top: 10px;
-  width: 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 24px;
+  margin: 0 0 10px var(--label);
+  padding-left: 4px;
 }
 
 #status {
@@ -119,62 +114,28 @@ input:focus-visible {
   bottom: 16px;
   width: 100%;
   text-align: center;
-  color: var(--ink-quiet);
-  font-style: italic;
 }
 
 .cell {
   width: var(--cell);
   height: var(--cell);
-  border: 1px solid var(--ink-line);
-  border-radius: 3px;
+  background: var(--off);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .cell.lit {
-  background: var(--light-low);
-  border-color: transparent;
+  background: var(--lit);
 }
 
-.cell.on {
-  background: var(--light);
-  border-color: var(--light);
-}
-
+.cell.on,
 .cell.trig {
   background: var(--ink);
-  border-color: var(--ink);
 }
 
 .cell.out {
-  border-style: dotted;
-  border-color: var(--ink-line);
+  background: none;
   cursor: default;
-}
-
-input[type=range] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 1px;
-  background: var(--ink-quiet);
-  cursor: pointer;
-}
-
-input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 7px;
-  height: 7px;
-  background: var(--ink);
-}
-
-input[type=range]::-moz-range-thumb {
-  width: 7px;
-  height: 7px;
-  background: var(--ink);
-  border: 0;
-  border-radius: 0;
 }
 
 @media (max-width: 720px) {
@@ -182,14 +143,13 @@ input[type=range]::-moz-range-thumb {
     flex-direction: column;
     align-items: center;
     padding: 24px 16px;
-    gap: 28px;
+    gap: 32px;
   }
 
   #side {
     width: auto;
     flex-direction: row;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 18px 28px;
+    gap: 20px 32px;
   }
 }
